@@ -72,6 +72,8 @@
 	<string>需要蓝牙权限以连接显示器并读写参数</string>
 	<key>NFCReaderUsageDescription</key>
 	<string>贴近 NFC 标签可快速连接显示器</string>
+		<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
