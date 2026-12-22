@@ -101,3 +101,17 @@ jobs:
           name: ios-ipa
           path: build/ipa/*.ipa
           if-no-files-found: error
+
+      - name: Upload to App Store Connect (TestFlight)
+        env:
+          APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          APPSTORE_KEY_P8: ${{ secrets.APPSTORE_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.appstoreconnect/private_keys ~/.private_keys
+          echo -n "$APPSTORE_KEY_P8" | tr -d '\n\r\t ' | base64 --decode -o ~/.appstoreconnect/private_keys/AuthKey_${APPSTORE_KEY_ID}.p8
+          cp ~/.appstoreconnect/private_keys/AuthKey_${APPSTORE_KEY_ID}.p8 ~/.private_keys/AuthKey_${APPSTORE_KEY_ID}.p8
+          IPA=$(ls build/ipa/*.ipa | head -n 1)
+          echo "uploading $IPA"
+          xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$APPSTORE_KEY_ID" --apiIssuer "$APPSTORE_ISSUER_ID"
