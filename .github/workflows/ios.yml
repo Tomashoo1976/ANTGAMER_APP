@@ -13,7 +13,7 @@ on:
 
 jobs:
   build-ipa:
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 90
     steps:
       - name: Checkout
@@ -55,32 +55,9 @@ jobs:
           cp $PP_PATH ~/Library/MobileDevice/Provisioning\ Profiles/
 
       - name: Build archive (manual signing)
-        env:
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -euo pipefail
           flutter build ios --release --no-codesign
-          PROFILE_NAME=$(security cms -D -i "$RUNNER_TEMP/build_pp.mobileprovision" | plutil -extract Name raw -)
-          echo "profile: $PROFILE_NAME"
-          export PROFILE_NAME
-          python3 - <<'PY'
-import os
-p = 'ios/Runner.xcodeproj/project.pbxproj'
-s = open(p).read()
-marker = '\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = com.hkc.AntgamerApp;'
-extra = (
-    '\n\t\t\t\tCODE_SIGN_STYLE = Manual;'
-    '\n\t\t\t\tCODE_SIGN_IDENTITY = "iPhone Distribution";'
-    '\n\t\t\t\tDEVELOPMENT_TEAM = ' + os.environ['APPLE_TEAM_ID'] + ';'
-    '\n\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = "' + os.environ['PROFILE_NAME'] + '";'
-)
-if extra.strip() not in s:
-    s = s.replace(marker, marker + extra)
-    open(p, 'w').write(s)
-    print('pbxproj patched')
-else:
-    print('pbxproj already patched')
-PY
           cd ios
           xcodebuild -workspace Runner.xcworkspace \
             -scheme Runner \
