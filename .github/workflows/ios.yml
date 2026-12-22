@@ -121,4 +121,13 @@ jobs:
           cp ~/.appstoreconnect/private_keys/AuthKey_${APPSTORE_KEY_ID}.p8 ~/.private_keys/AuthKey_${APPSTORE_KEY_ID}.p8
           IPA=$(ls build/ipa/*.ipa | head -n 1)
           echo "uploading $IPA"
-          xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$APPSTORE_KEY_ID" --apiIssuer "$APPSTORE_ISSUER_ID"
+          LOG="$RUNNER_TEMP/altool.log"
+          set +e
+          xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$APPSTORE_KEY_ID" --apiIssuer "$APPSTORE_ISSUER_ID" 2>&1 | tee "$LOG"
+          RC=${PIPESTATUS[0]}
+          set -e
+          if [ "$RC" -ne 0 ] || grep -qiE 'UPLOAD FAILED|Validation failed|Failed to upload|ERROR:' "$LOG"; then
+            echo "::error::altool upload failed (exit code $RC) - see log above"
+            exit 1
+          fi
+          echo "altool finished without reporting errors"
