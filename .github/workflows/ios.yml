@@ -131,3 +131,4 @@ jobs:
             exit 1
           fi
           echo "altool finished without reporting errors"
+# retry: GitHub hosted runner acquisition failed (capacity); re-trigger build for 1.1.0+5
