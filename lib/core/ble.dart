@@ -79,9 +79,21 @@ class DdcBle extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 申请 BLE 运行时权限（Android 12+ 需要 SCAN/CONNECT，旧版本需要定位）
+  /// 申请 BLE 运行时权限。
+  /// Android 12+ 需要 SCAN/CONNECT（旧版本需要定位）。
+  /// iOS 没有「附近设备」权限名：bluetoothScan / bluetoothConnect 在 iOS 上是未知权限组，
+  /// permission_handler 会直接返回永久拒绝，导致从未真正发起 BLE 扫描、系统也不弹蓝牙授权窗。
+  /// iOS 必须请求 Permission.bluetooth（首次扫描时弹系统「允许使用蓝牙」）。
   Future<bool> ensurePermissions() async {
     if (_sim) return true;
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      final st = await Permission.bluetooth.request();
+      if (!st.isGranted) {
+        log(LogKind.err, '缺少蓝牙权限：请在 设置 → 隐私与安全性 → 蓝牙 中允许 ANTGAMER Nest');
+        return false;
+      }
+      return true;
+    }
     final statuses = await [
       Permission.bluetoothScan,
       Permission.bluetoothConnect,
